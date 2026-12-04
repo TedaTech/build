@@ -1,0 +1,29 @@
+name: Teda git step image
+
+on:
+  push:
+    branches: [teda/v0.21.11-shallow-clone]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+    - uses: ko-build/setup-ko@v0.10
+      with:
+        version: v0.19.1
+    - name: Publish cmd/git
+      env:
+        KO_DOCKER_REPO: ghcr.io/tedatech/build/git
+      run: |
+        echo "${{ secrets.GITHUB_TOKEN }}" | ko login ghcr.io -u "${{ github.actor }}" --password-stdin
+        ko build ./cmd/git --bare --platform=linux/amd64,linux/arm64 --tags="${GITHUB_SHA}"
